@@ -1,0 +1,43 @@
+name: Verify Erdos 273 Frontier Certificates
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pytest
+        run: python -m pip install --upgrade pytest
+
+      - name: Compile C99 smooth-sum kernel (strict zero-libm)
+        run: |
+          gcc -O2 -std=c99 -Wall -Wextra -Werror -o src/exact_smooth_sum src/exact_smooth_sum.c
+          python src/ast_zero_float_audit.py
+
+      - name: Install Lean 4.36.0 via elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean/lean-toolchain)"
+          "$HOME/.elan/bin/elan" default "$(cat lean/lean-toolchain)"
+
+      - name: Verify Lean 4.36.0 standalone formalization (zero sorry, zero custom axioms)
+        run: |
+          lean --version
+          lean -DwarningAsError=true lean/Erdos273Frontier.lean | tee lean_axioms.log
+          ! grep -E "sorryAx|Classical\.choice|Lean\.ofReduceBool|Lean\.trustCompiler" lean_axioms.log
+
+      - name: Run full pytest zero-float, C/Python replay, and adversarial suite
+        run: pytest -W error -v tests/test_verification.py

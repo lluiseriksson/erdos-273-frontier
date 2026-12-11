@@ -1,0 +1,614 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\usepackage{geometry}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\geometry{margin=2.4cm}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!50!black,
+  urlcolor=blue!65!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\Ind}{\mathbf{1}}
+\newcommand{\lcm}{\operatorname{lcm}}
+
+\title{\textbf{Necessary Divisibility, Smoothness Exclusions, and an Explicit Minimum-Prime Bound $p_{\min} \le 293$ for Erd\H{o}s Problem~\#273}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{December 11, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Erd\H{o}s Problem~\#273 asks whether there exists a finite strict (distinct-moduli) covering system of $\Z$ all of whose moduli are of the form $p - 1$ for primes $p \ge 5$. While the general problem remains open, we establish three unconditional exclusion and divisibility theorems that substantially narrow any putative solution $\mathcal{S} = \{(a_i \bmod m_i)\}_{i=1}^k$ with $m_i = p_i - 1$ ($p_i \ge 5$ prime), $Q := \lcm(m_1, \dots, m_k)$, largest prime factor $P^+(Q)$, and minimum prime $p_{\min} := \min_i p_i$:
+\begin{enumerate}
+\item \emph{Smoothness Exclusion (Theorem~\ref{thm:smooth}):} Every covering system for Erd\H{o}s~\#273 satisfies $P^+(Q) \ge 11$. No $\{2,3,5\}$-smooth covering exists (reciprocal sum $\le 52289399249/\allowbreak 55987200000 \approx 0.933953 < 1$) and no $\{2,3,5,7\}$-smooth covering exists (exact rational distortion total $\le 0.96456107 < 1$, overcoming the naive reciprocal sum $\approx 1.0658 > 1$).
+\item \emph{Necessary Divisibility $12 \mid Q$ and Squarefree Exclusion (Theorem~\ref{thm:div12}):} Every covering system for Erd\H{o}s~\#273 satisfies both $4 \mid Q$ (distortion total $\le 0.949712 < 1$, subsuming squarefree $p-1$ with total $\le 0.660244 < 1$) and $3 \mid Q$ (total $\le 0.916339 < 1$ via an exact mod-$3$ Dirichlet character even-divisor balance identity).
+\item \emph{Explicit Minimum-Prime Bound (Theorem~\ref{thm:pmin}):} Every covering system for Erd\H{o}s~\#273 satisfies $p_{\min} \le 293$ (equivalently $m_{\min} \le 292$), certified by an exact distortion total $991319507182/10^{12} = 0.991320 < 1$ excluding $p_{\min} \ge 307$ (compared with the general distinct-covering bound $m_{\min} < 14000$ of Dai--Li--Li--Yi, 2026).
+\end{enumerate}
+We also record the elementary even-split equivalence into two disjoint coverings in $D = \{d \ge 2 : 2d+1 \text{ prime}\}$ and a kernel-verified irredundant $12$-modulus certificate ($\lcm = 360$, $\sum 1/m_i = 23/18$) for the classical $p \ge 3$ variant (Proposition~\ref{prop:even-split}). All theoretical lemmas are proved self-containedly; computational certificates are verified by an AST-audited pure-stdlib zero-float exact-$\Q/\Z$ verifier, a zero-\texttt{libm} C99 exact smooth prime-sum kernel (cross-replayed in pure Python), and a standalone \texttt{Init}-only Lean~4.36.0 formalization of $12$ structural, algebraic, and finite-certificate theorems (no \texttt{sorryAx}, \texttt{Classical.choice}, or \texttt{Lean.ofReduceBool}).
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+A \emph{strict covering system} (or distinct-moduli covering system) of the integers is a finite collection of residue classes
+\[
+\mathcal{S} \;=\; \bigl\{ a_i \bmod m_i \;:\; 1 \le i \le k \bigr\}
+\]
+with pairwise distinct moduli $1 < m_1 < m_2 < \dots < m_k$ such that $\bigcup_{i=1}^k (a_i + m_i \Z) = \Z$. Introduced by Erd\H{o}s in 1950, covering systems have inspired a rich body of work on structural restrictions on their moduli. Answering Erd\H{o}s's celebrated minimum-modulus problem, Hough~\cite{Hough2015} proved that $m_1 \le 10^{16}$ for every strict covering system. Balister, Bollob\'as, Morris, Sahasrabudhe, and Tiba (BBMST)~\cite{BBMST2022} subsequently introduced the \emph{distortion method}, lowering the general bound to $m_1 \le 616{,}000$, ruling out odd squarefree covering systems, and simplifying the divisibility theorems of Hough and Nielsen~\cite{HoughNielsen2019}. Most recently, Dai, Li, Li, and Yi~\cite{Dai2026} refined the distortion method via convex comparison and exact distribution recursion to establish $m_1 < 14{,}000$ for general strict covering systems, $m_1 \le 7$ for squarefree covering systems, and $45 \mid Q$ with $m_1 \le 9$ for odd covering systems; in parallel, Harrington, Klein, Lowrance, and Trifonov~\cite{Harrington2026} classified general $\{2,3,5\}$-smooth covering systems, and Zhang~\cite{Zhang2026} constructed small-$\lcm$ coverings for $m_1 \in \{8,9,10,11\}$ via segmented local search.
+
+In this paper we study \textbf{Erd\H{o}s Problem~\#273} (Erd\H{o}s--Graham~\cite{ErdosGraham1980}), which asks:
+\begin{quote}
+\emph{Does there exist a finite strict covering system of $\Z$ all of whose moduli are of the form $p - 1$ for primes $p \ge 5$?}
+\end{quote}
+When $p = 3$ (modulus $m = 2$) is allowed, a finite solution is classical (attributed to Selfridge and Choi), because $0 \bmod 2$ immediately covers half of $\Z$, leaving only one parity class to cover using shifted primes $p \ge 5$. When $p = 3$ is forbidden, every modulus $m_i = p_i - 1$ is even and $\ge 4$, so every class lies strictly inside either $2\Z$ or $2\Z + 1$.
+
+For any strict covering system $\mathcal{S} = \{(a_i \bmod m_i)\}_{i=1}^k$ with $m_i = p_i - 1$ ($p_i \ge 5$ prime), write
+\[\mathcal{M} := \{m_1, \dots, m_k\}, \qquad Q := \lcm(\mathcal{M}), \qquad P^+(Q) := \max\{q \text{ prime} : q \mid Q\},\]
+and $p_{\min} := \min_{1 \le i \le k} p_i$, $m_{\min} := p_{\min} - 1$. Our three main theorems unconditionally restrict every putative solution to Erd\H{o}s Problem~\#273, complemented by an elementary structural proposition and an explicit $p \ge 3$ certificate.
+
+\begin{theorem}[Smoothness Exclusions: $P^+(Q) \ge 11$]\label{thm:smooth}
+Let $\mathcal{S}$ be any strict covering system for Erd\H{o}s Problem~\#273. Then $P^+(Q) \ge 11$. Specifically:
+\begin{enumerate}
+\item[(a)] \emph{($\{2,3,5\}$-smooth exclusion)} The total reciprocal sum over all $\{2,3,5\}$-smooth shifted primes satisfies
+\[
+\sum_{\substack{p \ge 5 \text{ prime} \\ P^+(p-1) \le 5}} \frac{1}{p - 1} \;\le\; \frac{52{,}289{,}399{,}249}{55{,}987{,}200{,}000} \;\approx\; 0.933953 \;<\; 1.
+\]
+\item[(b)] \emph{($\{2,3,5,7\}$-smooth exclusion)} Although $\sum_{p \ge 5,\, P^+(p-1) \le 7} \frac{1}{p-1} > 1.065 > 1$, the exact $4$-stage distortion bound with $\delta_2 = 158211/500000$, $\delta_3 = 0$, $\delta_5 = 9/20$, $\delta_7 = 0$ certifies in exact rational arithmetic
+\begin{align*}
+L_2 = 0, \quad L_3 \le 0.570048, \quad L_5 \le 0.155258, \quad L_7 \le 0.239256, \\
+L_2 + L_3 + L_5 + L_7 \;\le\; 0.96456107 \;<\; 1,
+\end{align*}
+ruling out every $\{2,3,5,7\}$-smooth covering system for Erd\H{o}s Problem~\#273.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Necessary Divisibility $12 \mid Q$ and Squarefree Exclusion]\label{thm:div12}
+Let $\mathcal{S}$ be any strict covering system for Erd\H{o}s Problem~\#273. Then $12 \mid Q$. Specifically:
+\begin{enumerate}
+\item[(a)] \emph{($4 \mid Q$)} No strict covering system exists with all primes $p_i \equiv 3 \pmod 4$ (certified distortion total $949{,}711{,}927{,}637 / 10^{12} = 0.949712 < 1$).
+\item[(b)] \emph{(Squarefree exclusion)} No strict covering system exists with all moduli $p_i - 1$ squarefree (certified directly with distortion total $660{,}244{,}174{,}402 / 10^{12} = 0.660244 < 1$, and also a corollary of (a)).
+\item[(c)] \emph{($3 \mid Q$)} No strict covering system exists with all primes $p_i \equiv 2 \pmod 3$ (certified distortion total $916{,}339{,}464{,}593 / 10^{12} = 0.916339 < 1$).
+\end{enumerate}
+In particular, every covering system for Erd\H{o}s Problem~\#273 must contain at least one prime $p \equiv 1 \pmod 4$, at least one prime $p \equiv 1 \pmod 3$, and at least one prime $p \equiv 1 \pmod q$ for some prime $q \ge 11$.
+\end{theorem}
+
+\begin{remark}
+Part~(b) of Theorem~\ref{thm:div12} is not implied by the general squarefree theorem $m_{\min} \le 7$ of Dai--Li--Li--Yi~\cite{Dai2026}, because the squarefree modulus $m = 6 = 7 - 1$ satisfies $m \le 7$ and is permitted in Erd\H{o}s Problem~\#273.
+\end{remark}
+
+\begin{theorem}[Explicit Minimum-Prime Bound $p_{\min} \le 293$]\label{thm:pmin}
+Every strict covering system for Erd\H{o}s Problem~\#273 satisfies
+\[
+p_{\min} \;\le\; 293 \qquad (\text{equivalently, } m_{\min} \;\le\; 292).
+\]
+More precisely, assuming $p_{\min} \ge 307$, the exact integer-scaled distortion bound at $W = 10^{12}$ with $Q_{\mathrm{init}} = 199$, $X = 10^9$, $\sigma = 2/5$, $Q_2 = 5000$, and $Q_3 = 50000$ certifies
+\[
+\sum_{q \text{ prime}} L_q \;\le\; \frac{991{,}319{,}507{,}182}{10^{12}} \;=\; 0.991320 \;<\; 1.
+\]
+\end{theorem}
+
+\begin{proposition}[Even-Split Equivalence and Irredundant $p \ge 3$ Certificate]\label{prop:even-split}
+\leavevmode
+\begin{enumerate}
+\item[(a)] A finite strict covering system of $\Z$ with moduli in $\{p - 1 : p \ge 5 \text{ prime}\}$ exists if and only if there exist two \emph{disjoint} finite strict covering systems $S_0, S_1$ of $\Z$ whose moduli lie in $D := \{d \ge 2 : 2d + 1 \text{ is prime}\}$.
+\item[(b)] If $p = 3$ ($m = 2$) is permitted, the $12$-modulus system
+\begin{align*}
+\bigl\{&(0,2),\,(1,4),\,(3,6),\,(1,10),\,(7,12),\,(11,18),\\
+       &(17,30),\,(23,36),\,(35,40),\,(23,60),\,(71,72),\,(179,180)\bigr\}
+\end{align*}
+is an irredundant strict covering system of $\Z$ with all moduli $p - 1$ for the twelve primes $p \in \{3, 5, 7, 11, 13, 19, \allowbreak 31, 37, 41, 61, 73, 181\}$, having $\lcm = 360$ and $\sum_{i=1}^{12} 1/m_i = 23/18$.
+\end{enumerate}
+\end{proposition}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+Result & General distinct coverings & Erd\H{o}s~\#273 ($m = p - 1,\, p \ge 5$) & Certified bound \\
+\midrule
+Smoothness & $\{2,3,5\}$-smooth exist~\cite{Harrington2026} & $P^+(Q) \ge 11$ (Thm.~\ref{thm:smooth}) & $0.96456107 < 1$ \\
+Squarefree moduli & $m_{\min} \le 7$~\cite{Dai2026} & Impossible (Thm.~\ref{thm:div12}(b)) & $0.660244 < 1$ \\
+Divisibility & $2 \mid Q$ or $3 \mid Q$~\cite{HoughNielsen2019} (odd open) & $12 \mid Q$ ($4 \mid Q$ and $3 \mid Q$, Thm.~\ref{thm:div12}) & $0.949712,\; 0.916339$ \\
+Minimum modulus & $m_{\min} < 14{,}000$~\cite{Dai2026} & $m_{\min} \le 292$ ($p_{\min} \le 293$, Thm.~\ref{thm:pmin}) & $0.991320 < 1$ \\
+\bottomrule
+\end{tabular}
+\caption{Comparison of unconditional frontier bounds for general strict covering systems versus Erd\H{o}s Problem~\#273.}
+\label{tab:summary}
+\end{table}
+
+\section{Self-Contained Distortion and Convex Comparison Framework}
+
+To make all proofs completely self-contained and verifiable without external citation gaps, we derive the distortion recursion, the scalar increasing-convex-order comparison theorem, the exact moment recursions, the analytic logarithmic tail lemma, and the integer rounding-direction soundness directly from first principles.
+
+\subsection{The BBMST Distortion Recursion}
+
+Let $\mathcal{S} = \{(a_m \bmod m) : m \in \mathcal{M}\}$ be a finite strict covering system of $\Z$ with $\mathcal{M} \subset \{p - 1 : p \ge 5 \text{ prime}\}$. Let $q_1 < q_2 < \dots < q_r$ be any finite sequence of primes containing all prime divisors of $Q = \lcm(\mathcal{M})$ (with $q_1 = 2$). For each $1 \le j \le r$, choose an integer $E_j \ge \max(1, \max_{m \in \mathcal{M}} v_{q_j}(m))$, and set
+\[
+Q_0 := 1, \qquad Q_j := \prod_{i=1}^j q_i^{E_i} \quad (1 \le j \le r), \qquad \widetilde{Q} := Q_r.
+\]
+(In Theorem~\ref{thm:div12}(a) where $4 \nmid Q$, we take $E_1 = 1$; in Theorem~\ref{thm:div12}(b) where every $m$ is squarefree, we take $E_j = 1$ for all $j$; in Theorem~\ref{thm:div12}(c) where $3 \nmid Q$, the prime $3$ is omitted from the sequence.) Since $Q \mid \widetilde{Q}$, $\mathcal{S}$ covers $\Z$ if and only if $\bigcup_{m \in \mathcal{M}} B_m = \Z/\widetilde{Q}\Z$, where $B_m := \{x \in \Z/\widetilde{Q}\Z : x \equiv a_m \pmod m\}$.
+
+Partition $\mathcal{M}$ by largest prime factor: $\mathcal{M}_j := \{m \in \mathcal{M} : P^+(m) = q_j\}$, and let $B^{(j)} := \bigcup_{m \in \mathcal{M}_j} B_m \subset \Z/Q_j\Z$ (viewed as a subset of $\Z/Q_j\Z$ via the canonical projection). Fix distortion parameters $\delta_j \in [0, 1)$ with $c_j := (1 - \delta_j)^{-1} \in [1, q_j)$ for each $1 \le j \le r$.
+
+\begin{lemma}[Distortion Measure and Uncovered Density Lower Bound~\cite{BBMST2022,Dai2026}]\label{lem:distortion}
+Define probability measures $\PP_0, \PP_1, \dots, \PP_r$ on $\Z/Q_0\Z, \Z/Q_1\Z, \dots, \Z/Q_r\Z$ inductively as follows. Start with the unique measure $\PP_0$ on $\Z/1\Z$. At stage $j \in \{1, \dots, r\}$, let $\mu_j$ be the product extension of $\PP_{j-1}$ to $\Z/Q_j\Z \cong \Z/Q_{j-1}\Z \times \Z/q_j^{E_j}\Z$ obtained by sampling the $\Z/q_j^{E_j}\Z$-coordinate uniformly and independently of $x \in \Z/Q_{j-1}\Z$. For each fibre $x \in \Z/Q_{j-1}\Z$, define the conditional newly covered density
+\[
+\alpha_j(x) \;:=\; \mu_j\bigl(B^{(j)} \;\big|\; X_{<j} = x\bigr) \;\in\; [0, 1].
+\]
+Define $\PP_j$ on the fibre over $x$ by reweighting $\mu_j(\cdot \mid X_{<j} = x)$ as follows:
+\begin{itemize}
+\item If $\alpha_j(x) \le \delta_j$, assign weight $0$ to $B^{(j)}$ and uniform weight $(1 - \alpha_j(x))^{-1}$ to the complement of $B^{(j)}$ in the fibre (note $(1 - \alpha_j(x))^{-1} \le c_j$).
+\item If $\alpha_j(x) > \delta_j$, assign weight $c_j (1 - \delta_j / \alpha_j(x)) = c_j(\alpha_j(x) - \delta_j)/\alpha_j(x)$ to $B^{(j)}$ and weight $c_j$ to the complement of $B^{(j)}$.
+\end{itemize}
+Then:
+\begin{enumerate}
+\item[(i)] $\PP_j$ is a probability measure on $\Z/Q_j\Z$ whose marginal on $\Z/Q_{j-1}\Z$ is $\PP_{j-1}$;
+\item[(ii)] for every fibre $x \in \Z/Q_{j-1}\Z$, every $1 \le t \le E_j$, and every residue $a \in \Z$,
+\begin{equation}\label{eq:cond-bound}
+\PP_j\bigl(X_j \equiv a \pmod{q_j^t} \;\big|\; X_{<j} = x\bigr) \;\le\; \frac{c_j}{q_j^t};
+\end{equation}
+\item[(iii)] the final measure satisfies
+\begin{equation}\label{eq:uncovered-lb}
+\PP_r\Bigl(\bigcup_{j=1}^r B^{(j)}\Bigr) \;\le\; \sum_{j=1}^r L_j, \qquad \text{where } L_j := c_j\,\E_{\PP_{j-1}}\!\bigl[(\alpha_j(X_{<j}) - \delta_j)_+\bigr].
+\end{equation}
+\end{enumerate}
+In particular, if $\sum_{j=1}^r L_j < 1$, then $\PP_r\bigl(\Z/\widetilde{Q}\Z \setminus \bigcup_{j=1}^r B^{(j)}\bigr) > 0$, so $\mathcal{S}$ cannot cover $\Z$.
+\end{lemma}
+
+\begin{proof}
+In the case $\alpha_j(x) \le \delta_j$, the total fibre mass is $0 \cdot \alpha_j(x) + (1 - \alpha_j(x))^{-1}(1 - \alpha_j(x)) = 1$, and every point receives density at most $(1 - \alpha_j(x))^{-1} \le c_j$ relative to $\mu_j(\cdot \mid X_{<j} = x)$. In the case $\alpha_j(x) > \delta_j$, clearing denominators gives the fibre conservation identity
+\[
+(\alpha_j(x) - \delta_j) + (1 - \alpha_j(x)) \;=\; 1 - \delta_j \;=\; c_j^{-1},
+\]
+so dividing by $1 - \delta_j$ yields total fibre mass $1$, with $\PP_j(B^{(j)} \mid X_{<j} = x) = c_j(\alpha_j(x) - \delta_j)$ and every point receiving density at most $c_j$ relative to $\mu_j(\cdot \mid X_{<j} = x)$ (since $c_j(1 - \delta_j/\alpha_j(x)) < c_j$). Taking expectation over $X_{<j} \sim \PP_{j-1}$ gives $\PP_j(B^{(j)}) = L_j$. Since $\PP_r$ has marginal $\PP_j$ on $\Z/Q_j\Z$, the union bound yields~\eqref{eq:uncovered-lb}, and the pointwise density upper bound $c_j$ immediately implies~\eqref{eq:cond-bound}.
+\end{proof}
+
+\subsection{Scalar Increasing-Convex-Order Comparison}
+
+For each stage $j \ge 1$ and each fibre $x = (x_1, \dots, x_{j-1}) \in \prod_{i=1}^{j-1} \Z/q_i^{E_i}\Z$, every modulus $m \in \mathcal{M}_j$ factors uniquely as $m = d \cdot q_j^e$ with $d \mid Q_{j-1}$ and $1 \le e \le E_j$. The congruence $y \equiv a_m \pmod m$ intersects the fibre over $x$ if and only if $x \equiv a_m \pmod d$, in which case it covers a fraction $q_j^{-e}$ of the fibre. Hence, by the union bound,
+\begin{equation}\label{eq:alpha-ub}
+\alpha_j(x) \;\le\; \sum_{m = d q_j^e \in \mathcal{M}_j} q_j^{-e}\,\Ind\bigl[x \equiv a_m \pmod d\bigr].
+\end{equation}
+We now prove in five lines that any increasing convex expectation of the right-hand side of~\eqref{eq:alpha-ub} is dominated by an explicit product model of independent geometric prime-power valuations $T_1, \dots, T_{j-1}$.
+
+\begin{proposition}[Scalar Increasing-Convex-Order Comparison]\label{prop:scalar-comp}
+Let $X = (X_1, \dots, X_{j-1}) \in \prod_{i=1}^{j-1} \Z/q_i^{E_i}\Z$ be a random vector satisfying~\eqref{eq:cond-bound} for every $1 \le i \le j-1$ with $1 \le c_i < q_i$. Let $T_1, \dots, T_{j-1}$ be independent $\Z_{\ge 0}$-valued random variables with tail laws
+\begin{equation}\label{eq:T-law}
+\PP(T_i \ge t) \;=\; \frac{c_i}{q_i^t} \quad (t \ge 1), \qquad \text{i.e., } \PP(T_i = 0) = 1 - \frac{c_i}{q_i}, \quad \PP(T_i = t) = \frac{c_i(q_i - 1)}{q_i^{t+1}} \;\; (t \ge 1),
+\end{equation}
+and set $R_{<j} := \prod_{i=1}^{j-1} q_i^{T_i}$. Then for any finite collection of nonnegative weights $\{w_u\}_{u \in \mathcal{U}}$, divisors $d_u = \prod_{i=1}^{j-1} q_i^{t_{u,i}} \mid Q_{j-1}$, residues $a_u \in \Z$, and any nondecreasing convex function $\phi : \R_{\ge 0} \to \R$,
+\begin{equation}\label{eq:icx}
+\E\!\left[\phi\!\left(\sum_{u \in \mathcal{U}} w_u\,\Ind\bigl[X \equiv a_u \pmod{d_u}\bigr]\right)\right] \;\le\; \E\!\left[\phi\!\left(\sum_{u \in \mathcal{U}} w_u\,\Ind\bigl[d_u \mid R_{<j}\bigr]\right)\right].
+\end{equation}
+In particular, taking $\phi(z) = (z - \delta_j)_+$ and $w_u = q_j^{-e_u}$ for $m_u = d_u q_j^{e_u} \in \mathcal{M}_j$ yields
+\begin{equation}\label{eq:Lq-bound}
+L_j \;\le\; c_j\,\E\!\bigl[(Z_{q_j}(R_{<j}) - \delta_j)_+\bigr], \qquad Z_q(R) \;:=\; \sum_{\substack{d \mid R,\, e \ge 1 \\ d q^e \in \mathcal{M}_j}} \frac{1}{q^e}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+We induct on $m := j - 1 \ge 0$, the base case $m = 0$ being trivial. For $m \ge 1$, condition on $X_{<m} = (X_1, \dots, X_{m-1})$. With $X_{<m}$ fixed, set $W_u := w_u\,\Ind[X_{<m} \equiv a_u \pmod{d_u / q_m^{t_{u,m}}}] \ge 0$ and define the single-coordinate sum
+\[
+g(X_m) \;:=\; \sum_{u \in \mathcal{U}} W_u\,\Ind\bigl[X_m \equiv a_u \pmod{q_m^{t_{u,m}}}\bigr].
+\]
+Let $\mu_m(\cdot) := \PP(X_m \in \cdot \mid X_{<m})$, and set $E_u := \{X_m \equiv a_u \pmod{q_m^{t_{u,m}}}\}$ with $\pi_u := 1$ if $t_{u,m} = 0$ and $\pi_u := c_m / q_m^{t_{u,m}}$ if $t_{u,m} \ge 1$. For any measurable weight function $h : \Z/q_m^{E_m}\Z \to [0, 1]$ with $\int h\,d\mu_m = p \in [0, 1]$, we have $\int h\,\Ind_{E_u}\,d\mu_m \le \min\bigl(\int h\,d\mu_m,\, \mu_m(E_u)\bigr) \le \min(p, \pi_u)$ by~\eqref{eq:cond-bound}, and hence by linearity
+\[
+\int h\,g\,d\mu_m \;=\; \sum_{u \in \mathcal{U}} W_u \int h\,\Ind_{E_u}\,d\mu_m \;\le\; \sum_{u \in \mathcal{U}} W_u \min(p, \pi_u).
+\]
+On the other hand, let $G(T_m) := \sum_{u \in \mathcal{U}} W_u\,\Ind[T_m \ge t_{u,m}]$. Because the events $\{T_m \ge t\}$ are nested with $\PP(T_m \ge t_{u,m}) = \pi_u$, realizing $T_m$ via $U \sim \mathrm{Unif}[0,1]$ as $\{T_m \ge t\} = \{U \le c_m / q_m^t\}$ ($t \ge 1$) shows that the Lorenz upper-$p$-quantile integral $\int_0^p F^{-1}_{G(T_m)}(1 - s)\,ds$ equals $\sum_{u \in \mathcal{U}} W_u \min(p, \pi_u)$ identically for every $p \in [0, 1]$. Taking the supremum over all $0 \le h \le 1$ with $\int h\,d\mu_m = p$ (which equals the Lorenz curve $\int_0^p F^{-1}_{g(X_m)}(1 - s)\,ds$ on arbitrary, including finite atomic, probability spaces), the Hardy--Littlewood--P\'olya / Karamata characterization of increasing convex order ($\le_{\mathrm{icx}}$) gives
+\[
+\E[\phi(g(X_m)) \mid X_{<m}] \;\le\; \E_{T_m}[\phi(G(T_m)) \mid X_{<m}]
+\]
+for every nondecreasing convex $\phi : \R_{\ge 0} \to \R$.
+Taking expectation over $X_{<m}$, applying Fubini's theorem to place $\E_{T_m}$ outside (since $T_m$ is independent of $X_{<m}$), and applying the induction hypothesis to $X_{<m}$ with the fixed nonnegative weights $\widetilde{w}_u(T_m) := w_u\,\Ind[T_m \ge t_{u,m}]$ yields~\eqref{eq:icx}.
+\end{proof}
+
+\begin{remark}[Capped Valuations for $4 \nmid Q$ and Squarefree Moduli]
+Whenever every modulus $m \in \mathcal{M}$ satisfies $v_{q_i}(m) \le 1$, we only ever evaluate $\Ind[T_i \ge t]$ at $t \in \{0, 1\}$. Thus replacing $T_i$ by $\widetilde{T}_i := \min(T_i, 1) \sim \mathrm{Bernoulli}(c_i / q_i)$ produces the exact same indicator values $\Ind[\widetilde{T}_i \ge t] = \Ind[T_i \ge t]$ for $t \in \{0, 1\}$.
+\end{remark}
+
+\subsection{Even-Divisor Upper Bounds and Exact Moment Recursions}
+
+Every modulus $m = p - 1$ ($p \ge 5$ prime) is even. Thus in~\eqref{eq:Lq-bound}, for every odd prime $q$, every contributing divisor $d \mid R_{<q}$ is even. Writing $\tau_{\mathrm{even}}(R)$ for the number of even divisors of $R = 2^{T_2} \prod_{2 < r < q} r^{T_r}$, we have the exact factorization
+\begin{equation}\label{eq:tau-even}
+\tau_{\mathrm{even}}(R_{<q}) \;=\; T_2 \prod_{2 < r < q} (T_r + 1),
+\end{equation}
+which vanishes identically when $T_2 = 0$, and gives the primality-free upper bound
+\begin{equation}\label{eq:Zq-tau}
+Z_q(R_{<q}) \;\le\; \frac{\tau_{\mathrm{even}}(R_{<q})}{q - 1} \qquad (q \ge 3),
+\end{equation}
+since $\sum_{e \ge 1} q^{-e} = (q-1)^{-1}$. When $4 \nmid Q$, $T_2$ is replaced by $\widetilde{T}_2 = \min(T_2, 1)$; when all moduli are squarefree, every $T_r$ is replaced by $\widetilde{T}_r = \min(T_r, 1)$ and $Z_q(R_{<q}) \le \tau_{\mathrm{even,sqf}}(R_{<q}) / q$.
+
+\begin{lemma}[Exact First and Third Moments]\label{lem:moments}
+Under the law~\eqref{eq:T-law} with $D_r := T_r + 1$:
+\begin{enumerate}
+\item[(a)] For $r = 2$: $\E[T_2] = c_2$ and $\E[T_2^3] = 13\,c_2$; for $\widetilde{T}_2 = \min(T_2, 1)$: $\E[\widetilde{T}_2] = \E[\widetilde{T}_2^3] = c_2 / 2$; and $\PP(T_2 \text{ is odd}) = c_2 / 3$.
+\item[(b)] For any odd prime $r$:
+\[
+\E[D_r] \;=\; 1 + \frac{c_r}{r - 1}, \qquad \E[D_r^3] \;=\; 1 + c_r\,\frac{7r^2 - 2r + 1}{(r - 1)^3}.
+\]
+\item[(c)] For squarefree $\widetilde{D}_r := 1 + \min(T_r, 1)$: $\E[\widetilde{D}_r] = 1 + c_r / r$ and $\E[\widetilde{D}_r^3] = 1 + 7 c_r / r$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For $r = 2$, $\PP(T_2 \ge e) = c_2 2^{-e}$ ($e \ge 1$), so $\E[T_2] = \sum_{e \ge 1} c_2 2^{-e} = c_2$,
+\[
+\E[T_2^3] \;=\; c_2 \sum_{e=1}^\infty (e^3 - (e-1)^3)\,2^{-e} \;=\; c_2 \sum_{e=1}^\infty (3e^2 - 3e + 1)\,2^{-e} \;=\; c_2(3\cdot 6 - 3\cdot 2 + 1) \;=\; 13\,c_2,
+\]
+and $\PP(T_2 \text{ is odd}) = \sum_{k=0}^\infty c_2 2^{-(2k+2)} = (c_2 / 4)/(1 - 1/4) = c_2 / 3$.
+For an odd prime $r$, using $\sum_{e=1}^\infty e^k r^{-e}$ with $\sum_{e \ge 1} r^{-e} = (r-1)^{-1}$, $\sum_{e \ge 1} e\,r^{-e} = r(r-1)^{-2}$, and $\sum_{e \ge 1} e^2 r^{-e} = r(r+1)(r-1)^{-3}$, we compute
+\[
+\E[D_r - 1] \;=\; \sum_{e=1}^\infty \PP(T_r \ge e) \;=\; \frac{c_r}{r - 1},
+\]
+and
+\[
+\E[D_r^3 - 1] \;=\; \sum_{e=1}^\infty \bigl((e+1)^3 - e^3\bigr)\,\frac{c_r}{r^e} \;=\; c_r \sum_{e=1}^\infty (3e^2 + 3e + 1)\,r^{-e} \;=\; c_r\,\frac{7r^2 - 2r + 1}{(r-1)^3}.
+\]
+Part~(c) follows immediately from $\PP(\widetilde{D}_r = 2) = c_r / r$ and $2^3 - 1^3 = 7$.
+\end{proof}
+
+\subsection{Cubic Excess Inequality and Analytic Logarithmic Tail}
+
+\begin{lemma}[Cubic Excess and Analytic Logarithmic Tail]\label{lem:log-tail}
+\leavevmode
+\begin{enumerate}
+\item[(a)] For all real $x \ge 0$ and $a > 0$,
+\begin{equation}\label{eq:cubic-excess}
+(x - a)_+ \;\le\; \frac{4}{27 a^2}\,x^3.
+\end{equation}
+\item[(b)] Let $p_1 < p_2 < \dots$ be the sequence of all primes, fix an index $J \ge 100$, set $b := J - 1 \ge 99$ and $q_0 := p_{J+1}$, and fix constants $\delta_t \in (0, 1)$, $c_t := (1 - \delta_t)^{-1}$, and $z \in \{1, 2\}$. Suppose $E_{3, J} > 0$ satisfies the recursion
+\[
+E_{3, j} \;=\; E_{3, j-1}\!\left(1 + c_t\,\frac{7 p_j^2 - 2 p_j + 1}{(p_j - 1)^3}\right) \qquad (j \ge J + 1),
+\]
+and define $\beta := c_t\,\frac{7 q_0^2 - 2 q_0 + 1}{(q_0 - 1)^2}$. If $\ell > 0$ satisfies $e^\ell < b$ and $2\ell > \beta - 3$, then
+\begin{equation}\label{eq:log-tail}
+\sum_{j = J+1}^\infty \frac{C \cdot E_{3, j-1}}{z^3 (p_j - 1)^3} \;\le\; \frac{C \cdot E_{3, J}}{z^3\,b^2\,\ell^2\,(2\ell - \beta + 3)}, \qquad C := \frac{4 c_t}{27 \delta_t^2}.
+\end{equation}
+The same bound holds in the squarefree case (with denominators $p_j^3$, recursion factor $1 + 7 c_t / p_j$, and $\beta := 7 c_t$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(a), the polynomial identity
+\[
+4 x^3 - 27 a^2 (x - a) \;=\; (2x - 3a)^2(x + 3a) \;\ge\; 0 \qquad (x \ge 0,\, a \ge 0)
+\]
+gives $x - a \le 4 x^3 / (27 a^2)$, and $0 \le 4 x^3 / (27 a^2)$ trivially.
+
+For~(b), by Rosser--Schoenfeld~\cite[Theorem~3]{RosserSchoenfeld1962}, $p_j > j(\log j + \log\log j - 3/2)$ for all $j \ge 2$. Since $\log\log 100 - 3/2 > 0.027$, we have $p_j - 1 > j \log j$ for every $j \ge 100$. Moreover, $g(q) := (7q^2 - 2q + 1)/(q-1)^2 = 7 + (12q - 6)/(q-1)^2$ has derivative $-12q/(q-1)^3 < 0$ for $q > 1$, so $g(p_j) \le g(q_0)$ for all $j \ge J + 1$. Thus $1 + c_t g(p_j)/(p_j - 1) \le \exp(\beta / (p_j - 1)) \le \exp(\beta / (j \log j))$. Writing $L := \log b > \ell$, for every $j \ge J + 1$ we get
+\[
+\frac{E_{3, j-1}}{E_{3, J}} \;\le\; \exp\!\left(\beta \sum_{i = J+1}^{j-1} \frac{1}{i \log i}\right) \;\le\; \exp\!\left(\beta \int_J^{j-1} \frac{dx}{x \log x}\right) \;\le\; \left(\frac{\log j}{L}\right)^\beta.
+\]
+Hence the sum in~\eqref{eq:log-tail} is at most $\frac{C E_{3,J}}{z^3 L^\beta} \sum_{j = J+1}^\infty f(j)$ where $f(x) := (\log x)^{\beta - 3} / x^3$. Since $f'(x)/f(x) = (\beta - 3 - 3\log x)/(x\log x) < 0$ for all $x \ge b$ (because $\beta - 3 < 2\ell < 2L < 3L$), $f$ is strictly decreasing on $[b, \infty)$, so $\sum_{j=J+1}^\infty f(j) \le \int_b^\infty f(x)\,dx$. Substituting $x = b e^t$ ($t \ge 0$) and using $1 + t/L \le e^{t/L}$ (valid since $\beta \ge 7 c_t > 3$) yields
+\begin{align*}
+\int_b^\infty \frac{(\log x)^{\beta - 3}}{x^3}\,dx
+&\;=\; \frac{L^{\beta - 3}}{b^2} \int_0^\infty \left(1 + \frac{t}{L}\right)^{\beta - 3} e^{-2t}\,dt \\
+&\;\le\; \frac{L^{\beta - 3}}{b^2} \int_0^\infty e^{-(2 - (\beta - 3)/L)t}\,dt \;=\; \frac{L^{\beta - 2}}{b^2 (2L - \beta + 3)}.
+\end{align*}
+Dividing by $L^\beta$ gives $\frac{1}{b^2 L^2 (2L - \beta + 3)} \le \frac{1}{b^2 \ell^2 (2\ell - \beta + 3)}$ since $0 < \ell < L$ and $2\ell > \beta - 3$. In the squarefree case $p_j > p_j - 1 > j \log j$ and $7 c_t / p_j < \beta / (j \log j)$ give the identical bound.
+\end{proof}
+
+\subsection{Exact Integer-Scaled Verification and Rounding-Direction Soundness}
+
+Every numerical bound in Theorems~\ref{thm:smooth}--\ref{thm:pmin} is computed using exact rational arithmetic (\texttt{Fraction}) or exact $W$-scaled integer arithmetic ($W = 10^{12}$) with zero floating-point operations. We record the four one-sided soundness guarantees enforced by our verifier:
+
+\begin{lemma}[Rounding-Direction Soundness]\label{lem:rounding}
+\leavevmode
+\begin{enumerate}
+\item[(a)] \emph{(Initial smooth prime sum)} For a prime cutoff $Q_1$ and integer cutoff $X$, using $\delta_q = 0$ ($c_q = 1$) for $3 \le q \le Q_1$ gives $\sum_{q \le Q_1} L_q \le c_2 \sum_{m = p-1,\, P^+(m) \le Q_1} 1/m$ (excluding powers of $2$ when $q = 2$ was already absorbed with $L_2 = 0$). For $m \le X$, each reciprocal is bounded above by $\lceil W / m \rceil / W$. Every composite integer rejected by strong probable-prime testing (Miller--Rabin) has an explicit Fermat or nontrivial square-root witness proving compositeness, so no true prime is ever omitted; any hypothetical strong pseudoprime would only be \emph{included} in the sum and thus strictly enlarge the upper bound. Moreover, the $7$-base set $\{2, 325, 9375, 28178, 450775, 9780504, 1795265022\}$ is deterministic and exact for all $n < 2^{64}$~\cite{Sinclair2011}.
+\item[(b)] \emph{(Rational Rankin tail)} For $m > X$ with $P^+(m) \le Q_1$ and rational $\sigma = r/s \in (0, 1)$,
+\[
+\sum_{\substack{m > X,\, 2 \mid m \\ P^+(m) \le Q_1}} \frac{1}{m} \;\le\; X^{-\sigma} \cdot \frac{2^{-(1-\sigma)}}{1 - 2^{-(1-\sigma)}} \prod_{\substack{3 \le p \le Q_1}} \frac{1}{1 - p^{-(1-\sigma)}},
+\]
+with $2^{-(1-\sigma)}/(1 - 2^{-(1-\sigma)})$ replaced by $2^{-(1-\sigma)}$ when $4 \nmid Q$, and $(1 - p^{-(1-\sigma)})^{-1}$ replaced by $1 + p^{-(1-\sigma)}$ when $m$ is squarefree. Every fractional power $n^{-r/s}$ is bounded above by $u / W$ certified purely by the exact integer inequality $n^r u^s \ge W^s$.
+\item[(c)] \emph{(Exact integer DP with tail lumping)} For a nonnegative integer random variable $X$ and rational threshold $a = a_{\mathrm{num}}/a_{\mathrm{den}}$ with denominator $M$, the exact identity
+\[
+\E\!\left[\left(\frac{X}{M} - a\right)_+\right] \;=\; \frac{\E[X]}{M} - a + \E\!\left[\left(a - \frac{X}{M}\right)_+\right]
+\]
+is upper-bounded conservatively by tracking $\E[X]$ separately via the exact closed-form product recursion of Lemma~\ref{lem:moments} (rounded UP via $\lceil\cdot\rceil$ at every prime), rounding $a$ DOWN, and overcounting $\PP(X = k)$ via $\lceil \cdot \rceil$ for all $k \le k_{\max} := \lfloor(a_{\mathrm{num}} M - 1)/a_{\mathrm{den}}\rfloor \le T_{\mathrm{cap}}$. Because $k \mapsto (a - k/M)_+$ is nonnegative, nonincreasing, and zero for $k > T_{\mathrm{cap}}$, shifting omitted high-exponent tail mass \emph{downward} (specifically, $e \ge 40$ to $e = 40$ in the initial $T_2$ law, $d \ge 15$ to $d = 15$ during Phase~1 advancement $3 \le q \le Q_1$, and $d \ge 11$ to $d = 11$ during Phase~2 DP $Q_1 < q \le Q_2$) and discarding states $> T_{\mathrm{cap}}$ (which can never drop back below $T_{\mathrm{cap}}$ under multiplication by $D_q \ge 1$, leaving the truncated expectation unchanged) never decreases the upper bound on $\E[(a - X/M)_+]$.
+\item[(d)] \emph{(Exact rational exponential certificate)} For $x = \ell_{\mathrm{num}} / \ell_{\mathrm{den}} > 0$ and $K \ge \max(30, 3\lfloor x \rfloor + 15)$, $e^x \le \sum_{k=0}^K \frac{x^k}{k!} + \frac{x^{K+1}}{(K+1)!}\bigl(1 - \frac{x}{K+2}\bigr)^{-1}$, verified strictly $< b$ in exact \texttt{Fraction} arithmetic.
+\end{enumerate}
+\end{lemma}
+
+\section{Proof of Proposition~\ref{prop:even-split} (Even-Split Equivalence and \texorpdfstring{$p \ge 3$}{p >= 3})}
+
+\begin{proof}[Proof of Proposition~\ref{prop:even-split}]
+(a) Suppose $\mathcal{S} = \{(a_i \bmod m_i)\}$ is a strict covering system of $\Z$ with $m_i = p_i - 1$ for primes $p_i \ge 5$. Every $m_i$ is even with $d_i := m_i / 2 \ge 2$ and $2 d_i + 1 = p_i$ prime, so $d_i \in D$. Partition $\mathcal{S}$ by the parity of $a_i$:
+\[
+S_0 := \bigl\{ (a_i / 2) \bmod d_i : a_i \text{ even}\bigr\}, \qquad
+S_1 := \bigl\{ ((a_i - 1) / 2) \bmod d_i : a_i \text{ odd}\bigr\}.
+\]
+Since the moduli $m_i = 2 d_i$ are pairwise distinct, the moduli within $S_0$ are pairwise distinct, the moduli within $S_1$ are pairwise distinct, and $S_0, S_1$ have disjoint modulus sets. For every $y \in \Z$, the integer $2y$ is covered by some $(a_i \bmod 2 d_i) \in \mathcal{S}$, forcing $a_i$ to be even and $y \equiv a_i / 2 \pmod{d_i}$, so $S_0$ covers $\Z$. Similarly, $2y + 1$ forces $a_i$ to be odd and $y \equiv (a_i - 1)/2 \pmod{d_i}$, so $S_1$ covers $\Z$. Conversely, given two disjoint strict covering systems $S_0, S_1$ with moduli in $D$, lifting $(a \bmod d) \in S_0$ to $(2a \bmod 2d)$ and $(b \bmod d) \in S_1$ to $((2b+1) \bmod 2d)$ yields a strict covering system of $\Z$ with moduli in $\{p - 1 : p \ge 5 \text{ prime}\}$.
+
+(b) Every modulus $m_i$ in the $12$-element list of Proposition~\ref{prop:even-split}(b) divides $360$, is pairwise distinct, and satisfies $m_i + 1 \in \{3, 5, 7, 11, 13, 19, 31, 37, 41, 61, 73, 181\}$ (all prime $\ge 3$). Direct exhaustion over $r \in \{0, 1, \dots, 359\}$ verifies that every residue modulo $360$ is covered by at least one class, and removing any single class leaves at least one uncovered residue modulo $360$ (for instance, omitting $(179, 180)$ leaves $179 \bmod 360$ uncovered). Finally,
+\[
+\frac{1}{2} + \frac{1}{4} + \frac{1}{6} + \frac{1}{10} + \frac{1}{12} + \frac{1}{18} + \frac{1}{30} + \frac{1}{36} + \frac{1}{40} + \frac{1}{60} + \frac{1}{72} + \frac{1}{180} \;=\; \frac{460}{360} \;=\; \frac{23}{18}.
+\]
+Both parts~(a) and~(b) are completely kernel-verified in \texttt{Erdos273Frontier.lean} via theorems \texttt{even\_split\_dichotomy} and \texttt{erdos\_273\_variant\_three}.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:smooth} (\texorpdfstring{$P^+(Q) \ge 11$}{P+(Q) >= 11})}
+
+\begin{proof}[Proof of Theorem~\ref{thm:smooth}]
+\textbf{Part~(a) ($\{2,3,5\}$-smooth exclusion).}
+For any covering system with moduli dividing $L > 0$, counting covered elements in $[0, L)$ gives $\sum_i (L / m_i) \ge L$, i.e.\ $\sum_i 1/m_i \ge 1$ (kernel-proved in Lean as \texttt{covering\_density\_ge\_one}). For $m = 2^a 3^b 5^c \ge 4$ ($a \ge 1, b \ge 0, c \ge 0$), summing $1/m$ exactly over the finite box $1 \le a \le 10$, $0 \le b \le 7$, $0 \le c \le 5$ for all prime $m + 1$ and bounding the infinite complement ($a \ge 11 \vee b \ge 8 \vee c \ge 6$) by the geometric series bound
+\[
+\left(\frac{1}{2^{10}} + \frac{1}{3^8} + \frac{1}{5^6}\right)\cdot \left(\sum_{a \ge 1} \frac{1}{2^a}\right)\left(\sum_{b \ge 0} \frac{1}{3^b}\right)\left(\sum_{c \ge 0} \frac{1}{5^c}\right) \;=\; \left(\frac{1}{1024} + \frac{1}{6561} + \frac{1}{15625}\right)\cdot\frac{15}{8}
+\]
+yields the exact rational upper bound $\frac{52{,}289{,}399{,}249}{55{,}987{,}200{,}000} \approx 0.933953 < 1$. (A coarser box $a \le 6, b \le 4, c \le 3$ gives $< 621506/648000 < 1$, kernel-checked in Lean as \texttt{smooth235\_total\_lt\_one} with zero axioms.)
+
+\textbf{Part~(b) ($\{2,3,5,7\}$-smooth exclusion).}
+Suppose $P^+(Q) \le 7$. We apply Lemma~\ref{lem:distortion} and Proposition~\ref{prop:scalar-comp} over the four stages $q \in \{2, 3, 5, 7\}$ with exact rational thresholds
+\[
+\delta_2 = \frac{158211}{500000} = 0.316422, \qquad \delta_3 = 0, \qquad \delta_5 = \frac{9}{20}, \qquad \delta_7 = 0,
+\]
+so $c_2 = \frac{500000}{341789}$, $c_3 = 1$, $c_5 = \frac{20}{11}$, and $c_7 = 1$ (all satisfying $1 \le c_q < q$).
+
+\emph{Stage $q = 2$.} Every exponent $a \in \{2, \dots, 31\} \setminus \{2, 4, 8, 16\}$ has an odd factor $m \ge 3$; writing $a = 2^k m$, the divisor $2^{2^k} + 1$ strictly divides $2^a + 1$ (also kernel-verified in Lean as \texttt{fermat\_composite\_2\_31}). Thus
+\[
+\alpha_2 \;\le\; \frac{1}{4} + \frac{1}{16} + \frac{1}{256} + \frac{1}{65536} + \sum_{a=32}^\infty \frac{1}{2^a} \;=\; \frac{20737}{65536} + \frac{1}{2^{31}} \;<\; \frac{158211}{500000} \;=\; \delta_2,
+\]
+giving $L_2 = 0$.
+
+\emph{Stage $q = 3$.} Since $\delta_3 = 0$ and $c_3 = 1$, linearity of expectation gives
+\[
+L_3 \;\le\; \E[Z_3(2^{T_2})] \;=\; c_2 \sum_{\substack{a \ge 1,\, b \ge 1 \\ 2^a 3^b + 1 \text{ prime}}} \frac{1}{2^a 3^b}.
+\]
+Evaluating all $(a, b) \in [1, 16] \times [1, 10]$ exactly and bounding the tail ($a \ge 17$ or $b \ge 11$) by $\frac{1}{2^{16}\cdot 2} + \frac{1}{3^{10}\cdot 2}$ yields $L_3 \le 0.570048$ in exact \texttt{Fraction} arithmetic.
+
+\emph{Stage $q = 5$.} Here $R_{<5} = 2^{T_2} 3^{T_3}$ with $\PP(T_2 = t_2) = c_2 2^{-(t_2+1)}$ ($t_2 \ge 1$), $\PP(T_3 = 0) = 2/3$, and $\PP(T_3 = t_3) = 2 \cdot 3^{-(t_3+1)}$ ($t_3 \ge 1$). For every $(t_2, t_3) \in [1, 14] \times [0, 9]$, we evaluate $Z_5(2^{t_2} 3^{t_3})$ exactly over $1 \le c \le 8$ and add the geometric tail $\frac{t_2(t_3 + 1)}{4 \cdot 5^8}$. On the outer region $t_2 \ge 15 \vee t_3 \ge 10$, we use $(Z_5 - \delta_5)_+ \le Z_5 \le \frac{1}{4} T_2 (T_3 + 1)$ together with the exact closed-form geometric tails
+\[
+\E[T_2] = c_2, \quad \E[T_2 \Ind_{T_2 \ge K}] = c_2\,\frac{K + 1}{2^K}, \quad \E[T_3 + 1] = \frac{3}{2}, \quad \E[(T_3 + 1)\Ind_{T_3 \ge M}] = \frac{2M + 3}{2\cdot 3^M}
+\]
+at $K = 15, M = 10$, yielding $L_5 = c_5\,\E[(Z_5 - \delta_5)_+] \le 0.155258$ in exact \texttt{Fraction} arithmetic.
+
+\emph{Stage $q = 7$.} Since $\delta_7 = 0$ and $c_7 = 1$, exact linearity of expectation gives
+\[
+L_7 \;\le\; \E[Z_7(2^{T_2} 3^{T_3} 5^{T_5})] \;=\; c_2 \sum_{\substack{a \ge 1,\, b, c \ge 0,\, d \ge 1 \\ 2^a 3^b 5^c 7^d + 1 \text{ prime}}} \frac{c_5^{\Ind_{c \ge 1}}}{2^a 3^b 5^c 7^d}.
+\]
+Evaluating the box $(a, b, c, d) \in [1, 12] \times [0, 8] \times [0, 6] \times [1, 5]$ exactly and bounding the complement ($a \ge 13 \vee b \ge 9 \vee c \ge 7 \vee d \ge 6$) by the union-slab sum
+\[
+\mathrm{tail}_7 \;\le\; t_a S_b S_c S_d + S_a t_b S_c S_d + S_a S_b t_c S_d + S_a S_b S_c t_d
+\]
+with full coordinate sums $(S_a, S_b, S_c, S_d) = (1, 3/2, 1 + c_5/4, 1/6)$ and coordinate tails $t_a = 2^{-12}$, $t_b = \frac{3}{2}\cdot 3^{-9}$, $t_c = c_5 \frac{5}{4}\cdot 5^{-7}$, $t_d = \frac{1}{6}\cdot 7^{-5}$ (strictly overcounting overlaps between slabs), yielding $L_7 \le 0.239256$. Summing the exact fractions certifies
+\[
+L_2 + L_3 + L_5 + L_7 \;\le\; 0.96456107 \;<\; 1 \qquad (\text{margin } 0.035439),
+\]
+completing the proof of Theorem~\ref{thm:smooth}.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:div12} (\texorpdfstring{$12 \mid Q$}{12 | Q} and Squarefree Exclusion)}
+
+\subsection{Mod-\texorpdfstring{$3$}{3} Even-Divisor Character Balance Identity}
+
+To prove $3 \mid Q$ cleanly, we exploit the congruence forced on every modulus $m = p - 1$ when $3 \nmid m$.
+
+\begin{lemma}[Mod-$3$ Forced Congruence and Even-Divisor Balance]\label{lem:mod3-balance}
+\leavevmode
+\begin{enumerate}
+\item[(a)] If $p = m + 1 \ge 5$ is prime and $3 \nmid m$, then $m \equiv 4 \pmod 6$ (i.e., $2 \mid m$ and $m \equiv 1 \pmod 3$).
+\item[(b)] For any integer $R = 2^{t_2} \prod_{r > 3} r^{t_r}$ with $3 \nmid R$, let $N_1(R)$ (resp.\ $N_2(R)$) denote the number of even divisors $d \mid R$ satisfying $d \equiv 1 \pmod 3$ (resp.\ $d \equiv 2 \pmod 3$), and set $\tau_1(R) := \prod_{r \equiv 1 \pmod 3} (t_r + 1)$. Then
+\begin{equation}\label{eq:char-balance}
+N_1(R) + N_2(R) = \tau_{\mathrm{even}}(R), \quad
+N_2(R) - N_1(R) = \Ind_{t_2\text{ odd}} \!\left(\prod_{r \equiv 2\,(3)} \Ind_{t_r\text{ even}}\right)\! \tau_1(R) \ge 0.
+\end{equation}
+Consequently, for every prime $q > 3$,
+\begin{equation}\label{eq:Zq-mod3}
+Z_q(R) \;\le\; \frac{\max(N_1(R), N_2(R))}{q - 1} \;\le\; \frac{\tau_{\mathrm{even}}(R) + \Ind_{t_2 \text{ odd}}\,\tau_1(R)}{2(q - 1)}.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(a) is immediate since $p \ge 5$ prime implies $2 \nmid p$ and $3 \nmid p$, so $m = p - 1 \not\equiv 2 \pmod 3$; combined with $3 \nmid m$ this forces $m \equiv 1 \pmod 3$ and $2 \mid m$ (kernel-proved in Lean as \texttt{mod3\_of\_prime\_minus\_one\_not\_dvd3}).
+
+For~(b), let $\chi_3$ be the non-principal Dirichlet character modulo $3$ ($\chi_3(1) = 1$, $\chi_3(2) = -1$). Then
+\begin{align*}
+N_1(R) - N_2(R)
+&\;=\; \sum_{\substack{d \mid R \\ 2 \mid d}} \chi_3(d) \\
+&\;=\; \left(\sum_{a=1}^{t_2} (-1)^a\right) \prod_{\substack{r > 3 \\ r \equiv 1 \pmod 3}} \left(\sum_{b=0}^{t_r} 1^b\right) \prod_{\substack{r > 3 \\ r \equiv 2 \pmod 3}} \left(\sum_{b=0}^{t_r} (-1)^b\right).
+\end{align*}
+The first factor equals $-\Ind_{t_2 \text{ odd}}$ (kernel-proved in Lean as \texttt{mod3\_even\_char\_sum\_eq}), the second product is $\tau_1(R)$, and each factor in the third product equals $\Ind_{t_r \text{ even}}$. This proves~\eqref{eq:char-balance}, which immediately gives $\max(N_1(R), N_2(R)) = N_2(R) \le \frac{1}{2}(\tau_{\mathrm{even}}(R) + \Ind_{t_2 \text{ odd}}\,\tau_1(R))$. Finally, for any modulus $m = d q^e \in \mathcal{M}$ with $3 \nmid m$ and $q > 3$: if $q \equiv 1 \pmod 3$, then $d \equiv 1 \pmod 3$ for all $e \ge 1$, so $Z_q(R) \le N_1(R)/(q - 1)$; if $q \equiv 2 \pmod 3$, then $d \equiv 2 \pmod 3$ for odd $e$ and $d \equiv 1 \pmod 3$ for even $e$, so
+\[
+Z_q(R) \;\le\; N_2(R)\,\frac{q}{q^2 - 1} + N_1(R)\,\frac{1}{q^2 - 1} \;\le\; \max(N_1(R), N_2(R))\,\frac{q + 1}{q^2 - 1} \;=\; \frac{\max(N_1(R), N_2(R))}{q - 1},
+\]
+establishing~\eqref{eq:Zq-mod3}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:div12}]
+All three parts are certified in exact $W = 10^{12}$ scaled integer arithmetic by \texttt{src/verify\_erdos273\_exactQ.py} via Lemmas~\ref{lem:distortion}--\ref{lem:rounding} and Proposition~\ref{prop:scalar-comp}; exact component totals are listed in Table~\ref{tab:bounds}.
+
+\textbf{Part~(a) ($4 \mid Q$).} Suppose $4 \nmid Q$. Because every $m = p - 1 \ge 4$ is even, $v_2(m) = 1$ for every $m \in \mathcal{M}$; in particular, no pure power of $2$ lies in $\mathcal{M}$. Hence $\alpha_2 \equiv 0$, so taking $\delta_2 = 0$ gives $c_2 = 1$, $L_2 = 0$, and $\widetilde{T}_2 = \min(T_2, 1) \sim \mathrm{Bernoulli}(1/2)$. We run a three-phase distortion schedule:
+\begin{itemize}
+\item \emph{Phase~1 ($3 \le q \le 37$, $\delta_q = 0$, $c_q = 1$):} Exact C99 smooth sum over $m \le 10^7$ ($11{,}721$ smooth integers, $2{,}675$ prime hits) plus rational Rankin tail at $\sigma = 3/5$ yields $P_1 \le 0.685626$ (Rankin tail $0.009348$).
+\item \emph{Phase~2 ($37 < q \le 2500$, $\delta_q = 1/12$, $c_q = 12/11$):} Exact integer DP on $\tau_{\mathrm{even}}(R_{<q})$ with $T_{\mathrm{cap}} = 2500$ yields $P_2 \le 0.254436$.
+\item \emph{Phase~3 ($q > 2500$, $\delta_t = 1/4$, $c_t = 4/3$):} Exact integer cubic sum over $2500 < q \le 50000$ ($J = 5133$, $b = 5132$, $q_0 = 50021$) gives $0.009173$, and Lemma~\ref{lem:log-tail}(b) with $\ell = 854/100$ (strictly certified $e^\ell < 5132$) gives $0.000477$.
+\end{itemize}
+The certified total is $949{,}711{,}927{,}637 / 10^{12} = 0.949712 < 1$.
+
+\textbf{Part~(b) (Squarefree $p - 1$).} Assuming every $m \in \mathcal{M}$ is squarefree, again $\alpha_2 \equiv 0$, $c_2 = 1$, and every $T_q$ is capped at $1$ with denominator $q$ in~\eqref{eq:Zq-tau}. Using $Q_1 = 29$, $X = 10^6$, $\sigma = 3/5$, $Q_2 = 1500$ ($\delta = 1/12$), and $Q_3 = 30000$ ($\delta_t = 1/4$, $b = 3244$, $\ell = 808/100$, $e^\ell < 3244$), the certified total is $660{,}244{,}174{,}402 / 10^{12} = 0.660244 < 1$.
+
+\textbf{Part~(c) ($3 \mid Q$).} Suppose $3 \nmid Q$. At $q = 2$, we take $\delta_2 = 316422/1000000$, $c_2 = 1000000/683578$, giving $L_2 = 0$ as in Theorem~\ref{thm:smooth}(b).
+\begin{itemize}
+\item \emph{Phase~1 ($5 \le q \le 47$, $\delta_q = 0$, $c_q = 1$):} Exact C99 smooth sum over $m \le 10^7$ with $3 \nmid m$ and non-power-of-$2$ ($30{,}108$ smooth integers, $4{,}089$ prime hits) plus rational Rankin tail at $\sigma = 1/2$, multiplied by $c_2$, yields $P_1 \le 0.743505$ (Rankin tail $0.027923$).
+\item \emph{Phase~2 ($47 < q \le 2500$, $\delta_q = 1/10$, $c_q = 10/9$):} Combining~\eqref{eq:Zq-mod3} with positive-part subadditivity $(x + y - d_1 - d_2)_+ \le (x - d_1)_+ + (y - d_2)_+$ (kernel-proved in Lean as \texttt{pos\_part\_add\_le}) for $d_1 = 2/25$ and $d_2 = 1/50$ ($d_1 + d_2 = 1/10$) splits the expectation by linearity (requiring no independence between $X_q$ and $Y_q$) into two separate 1D exact integer DPs: $X_q := \tau_{\mathrm{even}}(R_{<q})$ and $Y_q := \Ind_{T_2 \text{ odd}}\,\tau_1(R_{<q})$ (initialized with $\PP(T_2 \text{ odd}) = c_2/3$ and updated only at primes $q \equiv 1 \pmod 3$). This yields $P_2 \le 0.163682$.
+\item \emph{Phase~3 ($q > 2500$, $\delta_t = 1/4$, $c_t = 4/3$):} Splitting $\delta_t = 1/5 + 1/20$ and applying~\eqref{eq:cubic-excess} with $z = 2$ yields cubic constants $C_X = \frac{4}{3}\cdot\frac{4}{27(1/5)^2\cdot 8} = \frac{50}{81}$ and $C_Y = \frac{4}{3}\cdot\frac{4}{27(1/20)^2\cdot 8} = \frac{800}{81}$. Summing $2500 < q \le 50000$ gives $0.008700$, and Lemma~\ref{lem:log-tail}(b) at $b = 5132$, $q_0 = 50021$, $\ell = 854/100$ (conservatively bounding the slower-growing $Y$-moment by the full $\beta$-exponent) gives $0.000452$.
+\end{itemize}
+The certified total is $916{,}339{,}464{,}593 / 10^{12} = 0.916339 < 1$. Together with~(a), every covering system for Erd\H{o}s Problem~\#273 satisfies $12 \mid Q$.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:pmin} (\texorpdfstring{$p_{\min} \le 293$}{p\_min <= 293})}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pmin}]
+First observe by trial division that $293$ and $307$ are consecutive primes (every integer in $\{294, \dots, 306\}$ is composite). Thus it suffices to exclude $p_{\min} \ge 307$.
+
+Assume for contradiction that $\mathcal{S}$ is a strict covering system for Erd\H{o}s Problem~\#273 with every prime $p_i \ge 307$ (so every modulus $m_i = p_i - 1 \ge 306$). We apply Lemma~\ref{lem:distortion} and Proposition~\ref{prop:scalar-comp} with a three-phase schedule:
+\begin{enumerate}
+\item \emph{Phase~1 ($2 \le q \le 199$, $\delta_q = 0$, $c_q = 1$):} Since $c_q = 1$ for all $q \le 199$ (including $q = 2$), exact linearity of expectation gives
+\[
+\sum_{q \le 199} L_q \;\le\; \sum_{\substack{p \ge 307 \text{ prime} \\ P^+(p-1) \le 199}} \frac{1}{p - 1}.
+\]
+The zero-\texttt{libm} C99 kernel \texttt{exact\_smooth\_sum} enumerates all $7{,}046{,}028$ even $199$-smooth integers $m \le X := 10^9$, finding $994{,}745$ prime hits $m + 1 \ge 307$ with exact $W$-scaled upper sum
+\[
+\sum_{\substack{306 \le m \le 10^9,\, P^+(m) \le 199 \\ m+1 \text{ prime}}} \frac{1}{m} \;\le\; \frac{526{,}844{,}067{,}907}{10^{12}} \;\approx\; 0.526844.
+\]
+The rational Rankin upper bound (Lemma~\ref{lem:rounding}(b)) at $\sigma = 2/5$ (certified purely via $5$-th powers $n^2 u^5 \ge W^5$ and $n^3 u^5 \ge W^5$) bounds the tail $m > 10^9$ by $94{,}636{,}426{,}390 / 10^{12} \approx 0.094636$. Hence $P_1 \le 621{,}480{,}494{,}297 / 10^{12} \approx 0.621480$.
+\item \emph{Phase~2 ($199 < q \le 5000$, $\delta_q = 3/20$, $c_q = 20/17$):} Because $c_q = 1$ for all $q \le 199$, the initial distribution of $\tau_{\mathrm{even}}(R_{\le 199})$ is initialized cleanly from $T_2$ (with $e \ge 40$ lumped conservatively at $e = 40$, $\E[T_2] = 1$, $\E[T_2^3] = 13$) and advanced through $3 \le q \le 199$ via Lemma~\ref{lem:rounding}(c) at $T_{\mathrm{cap}} = 2500$. Since $k_{\max} = \lfloor (3(q-1) - 1)/20 \rfloor \le 749 < T_{\mathrm{cap}}$ throughout $199 < q \le 5000$, the uniform threshold $\delta_q = 3/20$ ($c_q = 20/17$) applies across the entire range, and exact integer DP certifies
+\[
+P_2 \;\le\; \frac{258{,}170{,}869{,}915}{10^{12}} \;\approx\; 0.258171.
+\]
+\item \emph{Phase~3 ($q > 5000$, $\delta_t = 1/4$, $c_t = 4/3$):} Throughout Phases~1--3, the exact third-moment upper bound $E_3$ is updated multiplicatively at every prime using Lemma~\ref{lem:moments} (with $c_q = 1$ for $q \le 199$, $c_q = 20/17$ for $199 < q \le 5000$, and $c_t = 4/3$ for $5000 < q \le 50000$, rounded up via $\lceil\cdot\rceil$). Applying~\eqref{eq:cubic-excess} with constant $C = 4(4/3)/(27(1/4)^2) = 256/81$, exact integer summation over $5000 < q \le 50000$ ($J = 5133 \ge 100$, $b = 5132$, $q_0 = 50021$, $\beta \approx 9.334 > 3$) yields
+\[
+P_{3,\mathrm{mid}} \;\le\; \frac{100{,}280{,}700{,}133}{10^{12}} \;\approx\; 0.100281,
+\]
+and Lemma~\ref{lem:log-tail}(b) with $\ell = 854/100$ (strictly certified $e^\ell < 5132$ via Lemma~\ref{lem:rounding}(d)) yields
+\[
+P_{3,\infty} \;\le\; \frac{11{,}387{,}442{,}837}{10^{12}} \;\approx\; 0.011387.
+\]
+\end{enumerate}
+Summing all phases in exact integer arithmetic certifies
+\[
+\sum_{q \text{ prime}} L_q \;\le\; \frac{991{,}319{,}507{,}182}{10^{12}} \;=\; 0.991320 \;<\; 1 \qquad (\text{margin } 0.008680).
+\]
+By Lemma~\ref{lem:distortion}, no covering system for Erd\H{o}s Problem~\#273 can have $p_{\min} \ge 307$, hence $p_{\min} \le 293$ and $m_{\min} \le 292$.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Theorem / Case & $Q_1, X$ & Phase 1 & Phase 2 & Phase 3a & Phase 3b & Certified Total \\
+\midrule
+Thm.~\ref{thm:smooth}(b): $P^+(Q) \le 7$ & exact & $0.570048$ & $0.155258$ & $0.239256$ & $0$ & $\mathbf{0.964561} < 1$ \\
+Thm.~\ref{thm:div12}(a): $4 \nmid Q$ & $37,\, 10^7$ & $0.685626$ & $0.254436$ & $0.009173$ & $0.000477$ & $\mathbf{0.949712} < 1$ \\
+Thm.~\ref{thm:div12}(b): Squarefree & $29,\, 10^6$ & $0.525411$ & $0.132346$ & $0.002344$ & $0.000143$ & $\mathbf{0.660244} < 1$ \\
+Thm.~\ref{thm:div12}(c): $3 \nmid Q$ & $47,\, 10^7$ & $0.743505$ & $0.163682$ & $0.008700$ & $0.000452$ & $\mathbf{0.916339} < 1$ \\
+Thm.~\ref{thm:pmin}: $p_{\min} \ge 307$ & $199,\, 10^9$ & $0.621480$ & $0.258171$ & $0.100281$ & $0.011387$ & $\mathbf{0.991320} < 1$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact zero-float certificate decomposition across Theorems~\ref{thm:smooth}--\ref{thm:pmin} (scale $W = 10^{12}$; for Thm.~\ref{thm:smooth}(b), columns show exact Fraction bounds $L_3, L_5, L_7$).}
+\label{tab:bounds}
+\end{table}
+
+\section{Formal Verification, Reproducibility, and Frontier Obstructions}
+
+\subsection{Three-Layer Verification Architecture}
+
+All code, certificates, tests, and Lean~4 proofs are archived in the public MIT companion repository \url{https://github.com/lluiseriksson/erdos-273-frontier}:
+\begin{enumerate}
+\item \textbf{AST-audited pure-stdlib zero-float verifier:} The script \texttt{verify\_erdos273\_exactQ.py} (in \texttt{src/}) is verified by \texttt{src/ast\_zero\_float\_audit.py} to contain $(0, 0, 0, 0)$ float literals, \texttt{float()} calls, \texttt{float} name references, and non-stdlib numeric imports (\texttt{math}, \texttt{sympy}, \texttt{numpy}, etc.), emitting \texttt{data/cert\_erdos273\_report.json}.
+\item \textbf{Zero-\texttt{libm} C99 exact smooth-sum kernel:} Built from \texttt{src/exact\_smooth\_sum.c} using strict C99 flags (\texttt{-O2 -std=c99 -Wall -Wextra -Werror}) and verified by \texttt{nm -u} to link zero \texttt{libm} symbols. Independently cross-replayed bit-for-bit in pure Python inside \texttt{tests/test\_verification.py} (all $5/5$ \texttt{pytest -W error} checks pass, including adversarial irredundancy and exponential-bound rejection tests).
+\item \textbf{Standalone \texttt{Init}-only Lean~4.36.0 formalization (\texttt{lean/Erdos273Frontier.lean}):} Compiles cleanly under \texttt{lean -DwarningAsError=true} with zero external dependencies, zero \texttt{sorryAx}, zero \texttt{Classical.choice}, and zero \texttt{Lean.ofReduceBool}. It formalizes the $12$ structural, algebraic, and finite-certificate building blocks listed in Table~\ref{tab:lean} (including Proposition~\ref{prop:even-split} and Theorem~\ref{thm:smooth}(a)), while the large-scale Phase~1--3 computations for Theorems~\ref{thm:smooth}(b)--\ref{thm:pmin} are certified by the AST-audited zero-float verifier and zero-\texttt{libm} C99 kernel above.
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\begin{tabular}{@{}p{5.5cm}p{6.0cm}l@{}}
+\toprule
+Lean~4.36.0 Theorem (\texttt{Erdos273Frontier.*}) & Mathematical Content & Axioms \\
+\midrule
+\texttt{even\_split\_forward}, \texttt{even\_split\_converse}, \texttt{even\_split\_dichotomy} & Prop.~\ref{prop:even-split}(a) ($\leftrightarrow$) & \texttt{propext, Quot.sound} \\
+\texttt{erdos\_273\_variant\_three} & Prop.~\ref{prop:even-split}(b) ($L = 360$) & \texttt{propext, Quot.sound} \\
+\texttt{covering\_density\_ge\_one} & $\sum (L / m_i) \ge L$ & \texttt{propext, Quot.sound} \\
+\texttt{smooth235\_total\_lt\_one} & Thm.~\ref{thm:smooth}(a) ($< 621506/648000$) & $\varnothing$ (zero axioms) \\
+\texttt{fermat\_composite\_2\_31} & $2^a + 1$ composite ($a \in [2,31]\setminus\{2,4,8,16\}$) & \texttt{propext, Quot.sound} \\
+\texttt{mod3\_of\_prime\_minus\_one\_not\_dvd3} & $3 \nmid (p-1) \Rightarrow (p-1) \equiv 4 \pmod 6$ & \texttt{propext, Quot.sound} \\
+\texttt{mod3\_even\_char\_sum\_eq} & $\sum_{a=1}^t (-1)^a = -\Ind_{t\text{ odd}}$ & \texttt{propext, Quot.sound} \\
+\texttt{cubic\_excess\_bound} & $27 a^2 (x - a) \le 4 x^3$ & \texttt{propext, Quot.sound} \\
+\texttt{pos\_part\_add\_le} & $(x+y-a-b)_+ \le (x-a)_+ + (y-b)_+$ & \texttt{propext, Quot.sound} \\
+\texttt{distortion\_fibre\_conservation} & $(A - D) + (Q - A) = Q - D$ & \texttt{propext, Quot.sound} \\
+\bottomrule
+\end{tabular}
+\caption{Exported kernel-checked theorems in \texttt{lean/Erdos273Frontier.lean} (standalone \texttt{Init}-only Lean~4.36.0, \texttt{-DwarningAsError=true}, zero \texttt{sorryAx}, zero \texttt{Classical.choice}, zero \texttt{Lean.ofReduceBool}).}
+\label{tab:lean}
+\end{table}
+
+\subsection{Why Erd\H{o}s Problem~\#273 Remains Open: Two Quantified Frontier Walls}
+
+Our exploration also quantifies why neither side of Erd\H{o}s Problem~\#273 currently yields to direct attack:
+\begin{itemize}
+\item \emph{Constructive wall:} By Mertens-type asymptotics, $\sum_{p-1 \mid L,\, p \ge 5} \frac{1}{p-1}$ grows only as $\log\log P^+(L)$. Even at $L = 7{,}207{,}200$ ($P^+(L) = 13$), the available reciprocal sum is only $1.152$, and heuristic local search leaves $\approx 9.8\%$ of $\Z/L\Z$ uncovered; reaching sum $1.414$ requires $P^+(L) \ge 31$ ($L > 10^{16}$). Because of Proposition~\ref{prop:even-split}(a), any affirmative construction must simultaneously partition the sparse shifted-prime moduli $D$ into \emph{two} disjoint covering systems $S_0, S_1$, one of which cannot use $d = 2$ ($p = 5$).
+\item \emph{Full-disproof wall:} On the analytic side, when $p = 5, 7, 11, 13, 19, 23, 29, 31, 37, \dots$ are all allowed, even exact-primality scalar convex comparison exceeds $1.0$ already at $q = 11$ ($\sum_{q \le 11} L_q \approx 1.054$) and reaches $\approx 1.50$ by $q = 59$. Pushing Theorem~\ref{thm:pmin} below $p_{\min} \le 100$ appears feasible by combining our exact-primality Phase~1 with the joint convex comparison framework of~\cite{Dai2026} and explicit divisor-size exclusion ($d q^e \ge p_{\min} - 1$) inside Phase~2, whereas a full negative resolution would require exploiting parity-split correlations between $S_0$ and $S_1$ beyond single-fibre scalar distortion.
+\end{itemize}
+
+\begin{thebibliography}{9}
+
+\bibitem{BBMST2022}
+P.~Balister, B.~Bollob\'as, R.~Morris, J.~Sahasrabudhe, and M.~Tiba,
+\emph{On the Erd\H{o}s covering problem: the density of the uncovered set},
+Inventiones mathematicae \textbf{228} (2022), 377--414.
+\texttt{doi:10.1007/s00222-021-01087-5} (\texttt{arXiv:1811.03547}).
+
+\bibitem{Dai2026}
+X.~Dai, H.~Li, J.~Li, and S.~Yi,
+\emph{On the moduli of distinct covering systems},
+preprint, November 2026, \texttt{arXiv:2611.15110}.
+
+\bibitem{ErdosGraham1980}
+P.~Erd\H{o}s and R.~L.~Graham,
+\emph{Old and New Problems and Results in Combinatorial Number Theory},
+Monographies de L'Enseignement Math\'ematique, No.~28, Universit\'e de Gen\`eve, 1980.
+
+\bibitem{Harrington2026}
+J.~Harrington, J.~Klein, J.~Lowrance, and O.~Trifonov,
+\emph{Covering systems where the prime divisors of all moduli are only $2$, $3$, or $5$},
+preprint, May 2026, \texttt{arXiv:2605.18644}.
+
+\bibitem{Hough2015}
+B.~Hough,
+\emph{Solution of the minimum modulus problem for covering systems},
+Annals of Mathematics \textbf{181} (2015), 361--382 (\texttt{arXiv:1307.0874}).
+
+\bibitem{HoughNielsen2019}
+R.~D.~Hough and P.~P.~Nielsen,
+\emph{Covering systems with restricted divisibility},
+Duke Mathematical Journal \textbf{168} (2019), 3261--3295 (\texttt{arXiv:1703.02133}).
+
+\bibitem{RosserSchoenfeld1962}
+J.~B.~Rosser and L.~Schoenfeld,
+\emph{Approximate formulas for some functions of prime numbers},
+Illinois Journal of Mathematics \textbf{6} (1962), 64--94.
+
+\bibitem{Sinclair2011}
+J.~Sinclair,
+\emph{Deterministic variants of the Miller--Rabin primality test},
+2011; see also J.~P.~Sorenson and J.~Webster, \emph{Strong pseudoprimes to twelve prime bases}, Math.\ Comp.\ \textbf{86} (2017), 985--1003.
+
+\bibitem{Zhang2026}
+J.~Zhang,
+\emph{Small-LCM distinct covering systems via segmented local search},
+preprint, October 2026, \texttt{arXiv:2611.01282}.
+
+\end{thebibliography}
+
+\end{document}
